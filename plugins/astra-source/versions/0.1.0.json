@@ -1,0 +1,19 @@
+{
+  "id": "astra-source",
+  "version": "0.1.0",
+  "repository": "skylight-f/Astra",
+  "sourceCommit": "acb5798dfefaeff60cd7147ec6773c6ce56aafbb",
+  "surface": "project.source",
+  "apiVersion": 1,
+  "hostRange": ">=0.1.115 <0.2.0",
+  "capabilities": [
+    "source.read",
+    "source.write"
+  ],
+  "artifact": {
+    "path": "/v1/plugins/astra-source/0.1.0/astra-source-0.1.0.astraplugin",
+    "bytes": 106151,
+    "sha256": "aa721f29077912adf81d810875c3957030163c99398649daf45ed63d9611e49d",
+    "contentSha256": "0352e13d1b313133f9e35d01601ee00d3859de1decabc5f5d8cf17cd84439312"
+  }
+}
