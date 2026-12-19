@@ -47,7 +47,7 @@ function signed(data, k) {
 const { name: id, version, workbench: w } = manifest;
 if (
   id !== "astra-git" ||
-  version !== JSON.parse(read(root + "package.json")).version ||
+  version !== JSON.parse(Buffer.from(api("contents/apps/plugin/package.json?ref=" + commit).content, "base64")).version ||
   w.surface !== "project.git" ||
   (w.navigation !== undefined &&
     (w.navigation?.icon !== "git-branch" ||
