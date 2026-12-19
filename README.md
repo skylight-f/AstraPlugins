@@ -26,4 +26,11 @@ Astra Git 0.1.4 通过 catalog/workbench-v2-host.json 提供，catalog/workbench
 
 ## 工作台宿主服务
 
-使用固定发行提交的 AstraGit 工作树，运行 `python3 scripts/package-host.py ../AstraGit`。将 dist/workbench-host-*.tgz 作为宿主构建依赖发布，在 Astra 的 desktop 包和锁文件中固定下载地址与完整性。Git Flow 资源由宿主打包到 resources/git-flow-avh。插件本身不加载 Node 代码。API v2 工作台在宿主授权范围内共享独立版的 Git 服务、补丁和归档助手。宿主管理模型配置、凭据与用量。插件在签名清单 workbench.navigation 中声明 title 和 icon，宿主根据已授权的 surface 注册左侧入口，禁用或卸载后撤销。
+使用固定发行提交的 AstraGit 工作树，运行 `python3 scripts/package-host.py ../AstraGit`。将 dist/workbench-host-*.tgz 作为宿主构建依赖发布，在 Astra 的 desktop 包和锁文件中固定下载地址与完整性。Git Flow 资源由宿主打包到 resources/git-flow-avh。插件本身不加载 Node 代码。API v2 工作台在宿主授权范围内共享独立版的 Git 服务、补丁和归档助手。宿主管理模型配置、凭据与用量。禁用或卸载插件时，宿主撤销其入口。
+
+### 工作区入口
+
+插件可在签名清单的 `workbench.navigation` 中声明 `title`、`icon` 和 `placement`。同一插件只能选择一个位置。宿主按已验证的 `surface` 分派页面，不接受清单中的执行命令或外部链接。
+
+- 右侧工具入口使用 `"placement": "right"`，保留面板和快捷键。Astra Git 0.1.4 省略该字段，默认位于右侧。未声明导航的旧版沿用原工具入口。
+- 左侧整页入口显式使用 `"placement": "left"`，参与用户排序。启动时默认打开第一个可用入口。后续源码插件可使用 `"surface": "project.source"` 和 `"navigation": {"title":"源码","icon":"code","placement":"left"}`。源码包仍需单独接入市场身份、权限和签名校验。

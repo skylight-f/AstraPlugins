@@ -54,7 +54,12 @@ if (
   id !== "astra-git" ||
   version !== JSON.parse(read(root + "package.json")).version ||
   w.surface !== "project.git" ||
-  w.navigation?.icon !== "git-branch" || w.navigation.title !== "Git" ||
+  (w.navigation !== undefined &&
+    (w.navigation?.icon !== "git-branch" ||
+      typeof w.navigation.title !== "string" ||
+      !w.navigation.title.trim() ||
+      w.navigation.title.length > 32 ||
+      ![undefined, "right", "left"].includes(w.navigation.placement))) ||
   w.entry !== "dist/index.html" ||
   w.apiVersion !== 2 ||
   JSON.stringify(w.capabilities) !==
