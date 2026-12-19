@@ -26,7 +26,7 @@ assert.equal(sourceCommit, commit);
 assert.match(hostDigest, /^[a-f0-9]{64}$/);
 assert.deepEqual(Object.keys(files).sort(), ["index.html", "plugin.css", "plugin.js"]);
 assert(Object.values(files).every(value => typeof value === "string" && value.length));
-const host = { tag, digest: hostDigest, sha256: hostAsset.digest.slice(7) };
+
 const read = (path) => readFileSync(path, "utf8");
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 function write(file, value, immutable = false) {
@@ -74,6 +74,11 @@ if (existsSync(record)) {
   process.exit(0);
 }
 assert(Number(version.split(".")[2]) > highest, "禁止覆盖或倒退插件版本");
+const archive = execFileSync("gh", ["release", "download", tag, "-R", repo, "-p", hostName, "-O", "-"], { maxBuffer: 32 * 1024 * 1024 });
+const sha256 = createHash("sha256").update(archive).digest("hex");
+assert.equal(hostAsset.digest, "sha256:" + sha256);
+const digest = execFileSync("python3", ["scripts/host-digest.py", commit, tag.slice(1)], { input: archive, encoding: "utf8" }).trim();
+const host = { tag, digest, sha256 };
 const publisher = createPrivateKey(process.env.ASTRA_RELEASE_KEY);
 const market = createPrivateKey(process.env.ASTRA_MARKET_KEY);
 assert.deepEqual({market: pub(market), publisher: pub(publisher)}, JSON.parse(read("catalog/workbench-v2-auto-keys.json")));
