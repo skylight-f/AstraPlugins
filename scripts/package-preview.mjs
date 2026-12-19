@@ -89,7 +89,7 @@ const release = {
   surface: w.surface,
   sourceCommit: commit,
   apiVersion: 2,
-  hostRange: ">=0.1.109 <0.2.0",
+  hostRange: ">=0.1.110 <0.2.0",
   capabilities: w.capabilities,
   artifact: {
     path: "/v1/plugins/" + id + "/" + version + "/" + filename,
@@ -108,8 +108,8 @@ const index = {
 };
 write("plugins/" + id + "/versions/" + version + ".json", release, true);
 write("catalog/channels/preview.json", { [id]: version });
-write("catalog/workbench-v2.json", signed(index, market));
-write("catalog/workbench-v2-keys.json", {
+write("catalog/workbench-v2-links.json", signed(index, market));
+write("catalog/workbench-v2-links-keys.json", {
   market: pub(market),
   publisher: pub(publisher),
 });
