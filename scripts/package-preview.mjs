@@ -7,7 +7,7 @@ import {
   sign,
 } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 
 const source = resolve(process.argv[2]);
@@ -52,7 +52,7 @@ const manifest = JSON.parse(read(root + ".codex-plugin/plugin.json"));
 const { name: id, version, workbench: w } = manifest;
 if (
   id !== "astra-git" ||
-  !/^\d+\.\d+\.\d+$/.test(version) ||
+  version !== JSON.parse(read(root + "package.json")).version ||
   w.surface !== "project.git" ||
   w.entry !== "dist/index.html" ||
   w.apiVersion !== 2 ||
@@ -60,6 +60,13 @@ if (
     '["git.read","git.write","git.remote","git.message","git.review","git.tools","editor.open"]'
 )
   throw Error("不兼容的工作台");
+// 预览阶段只递增第三段。历史 0.2.0 附件保留，不参与 0.1 系列排序。
+const patches = readdirSync("plugins/astra-git/versions").flatMap((name) => {
+  const match = /^0\.1\.(\d+)\.json$/.exec(name);
+  return match ? [Number(match[1])] : [];
+});
+const next = "0.1." + (Math.max(...patches) + 1);
+if (version !== next) throw Error("Astra Git 下一预览版本应为 " + next);
 // 构建子进程不继承发布密钥与令牌。
 const env = Object.fromEntries(
   ["HOME", "PATH", "LANG", "TMPDIR", "PNPM_HOME"].flatMap((name) =>
