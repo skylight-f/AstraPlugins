@@ -3,7 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const base = existsSync("catalog/workbench-v2-auto.json") ? "catalog/workbench-v2-auto" : "catalog/workbench-v2-host";
+const base = existsSync("catalog/workbench-v2-auto.json")
+  ? "catalog/workbench-v2-auto"
+  : "catalog/workbench-v2-host";
 const keys = read(base + "-keys.json");
 function unpack({ payload, signature }, key) {
   assert(
@@ -32,25 +34,45 @@ assert.deepEqual(release.capabilities, [
   "git.tools",
   "editor.open",
 ]);
-assert.deepEqual(read("catalog/channels/preview.json"), {
-  [release.id]: release.version,
-});
+assert.equal(
+  read("catalog/channels/preview.json")[release.id],
+  release.version,
+);
 assert.deepEqual(
   release,
   read("plugins/" + release.id + "/versions/" + release.version + ".json"),
 );
+const channels = read("catalog/channels/preview.json");
+let target = release;
+if (channels["astra-source"]) {
+  const source = unpack(read("catalog/source-v1.json"), keys.market);
+  assert.equal(source.channel, "preview");
+  assert.deepEqual(source.revoked, read("catalog/revoked.json"));
+  const record = unpack(source.release, keys.publisher);
+  assert.equal(record.id, "astra-source");
+  assert.equal(record.version, channels["astra-source"]);
+  assert.deepEqual(record.capabilities, ["source.read", "source.write"]);
+  assert.deepEqual(
+    record,
+    read("plugins/astra-source/versions/" + record.version + ".json"),
+  );
+  if (process.argv[2]?.includes("astra-source-")) {
+    assert(source.expires > Date.now());
+    target = record;
+  }
+}
 if (process.argv[2]) {
   const bytes = readFileSync(process.argv[2]);
-  assert.equal(bytes.length, release.artifact.bytes);
+  assert.equal(bytes.length, target.artifact.bytes);
   assert.equal(
     createHash("sha256").update(bytes).digest("hex"),
-    release.artifact.sha256,
+    target.artifact.sha256,
   );
   assert.equal(
     createHash("sha256")
       .update(JSON.stringify(JSON.parse(bytes).files))
       .digest("hex"),
-    release.artifact.contentSha256,
+    target.artifact.contentSha256,
   );
 }
-console.log("预览签名和发行记录一致", release.id, release.version);
+console.log("预览签名和发行记录一致", target.id, target.version);

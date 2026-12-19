@@ -32,3 +32,7 @@ Astra Git 0.1.4 通过 catalog/workbench-v2-host.json 提供，catalog/workbench
 
 - 右侧工具入口使用 `"placement": "right"`，保留面板和快捷键。Astra Git 0.1.4 省略该字段，默认位于右侧。未声明导航的旧版沿用原工具入口。
 - 左侧整页入口显式使用 `"placement": "left"`，参与用户排序。启动时默认打开第一个可用入口。后续源码插件可使用 `"surface": "project.source"` 和 `"navigation": {"title":"源码","icon":"code","placement":"left"}`。源码包仍需单独接入市场身份、权限和签名校验。
+
+## 源码工作台
+
+Astra 源码使用独立的 astra-source 包和 catalog/source-v1.json，声明 project.source 左侧整页入口。工作台的 TSX 和样式取自 plugins/astra-source/plugin.json 固定的 Astra 提交。执行 `node scripts/package-source.mjs ../Astra` 复算本地包摘要，在宿主审核并固定对应摘要后，运行同步工作流并勾选源码发行。源码包复用宿主编辑器和项目文件接口，安装前需要用户确认。仅允许在宿主内运行已固定完整摘要、同时通过市场和发行验签的官方代码。发布 Git 时保留源码通道记录，反之亦然。

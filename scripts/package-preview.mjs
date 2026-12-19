@@ -1,31 +1,64 @@
 // 只读取公开发行资产，不在持有签名密钥的进程里执行上游代码。
-import { createHash, createPrivateKey, createPublicKey, sign } from "node:crypto";
+import {
+  createHash,
+  createPrivateKey,
+  createPublicKey,
+  sign,
+} from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname } from "node:path";
 import assert from "node:assert/strict";
 
 const repo = "skylight-f/AstraGit";
-const api = (path) => JSON.parse(execFileSync("gh", ["api", "repos/" + repo + "/" + path], { encoding: "utf8" }));
+const api = (path) =>
+  JSON.parse(
+    execFileSync("gh", ["api", "repos/" + repo + "/" + path], {
+      encoding: "utf8",
+    }),
+  );
 const upstream = api("releases/latest");
 const tag = upstream.tag_name;
 assert.match(tag, /^v0\.1\.\d+$/);
 assert(!upstream.draft && !upstream.prerelease);
 const commit = api("commits/" + tag).sha;
 assert.match(commit, /^[a-f0-9]{40}$/);
-const asset = upstream.assets.find(item => item.name === "workbench-plugin.json");
+const asset = upstream.assets.find(
+  (item) => item.name === "workbench-plugin.json",
+);
 if (!asset && tag === "v0.1.56") process.exit(0);
 assert(asset && asset.size > 0 && asset.size <= 17 * 1024 * 1024);
 const hostName = "workbench-host-" + tag.slice(1) + "-host.1.tgz";
-const hostAsset = upstream.assets.find(item => item.name === hostName);
+const hostAsset = upstream.assets.find((item) => item.name === hostName);
 assert.match(hostAsset.digest, /^sha256:[a-f0-9]{64}$/);
-const raw = execFileSync("gh", ["release", "download", tag, "-R", repo, "-p", asset.name, "-O", "-"], { maxBuffer: 18 * 1024 * 1024 });
-assert.equal(asset.digest, "sha256:" + createHash("sha256").update(raw).digest("hex"));
+const raw = execFileSync(
+  "gh",
+  ["release", "download", tag, "-R", repo, "-p", asset.name, "-O", "-"],
+  { maxBuffer: 18 * 1024 * 1024 },
+);
+assert.equal(
+  asset.digest,
+  "sha256:" + createHash("sha256").update(raw).digest("hex"),
+);
 const { sourceCommit, manifest, files, hostDigest } = JSON.parse(raw);
 assert.equal(sourceCommit, commit);
 assert.match(hostDigest, /^[a-f0-9]{64}$/);
-assert.deepEqual(Object.keys(files).sort(), ["index.html", "plugin.css", "plugin.js"]);
-assert(Object.values(files).every(value => typeof value === "string" && value.length));
+assert.deepEqual(Object.keys(files).sort(), [
+  "index.html",
+  "plugin.css",
+  "plugin.js",
+]);
+assert(
+  Object.values(files).every(
+    (value) => typeof value === "string" && value.length,
+  ),
+);
 
 const read = (path) => readFileSync(path, "utf8");
 const hash = (data) => createHash("sha256").update(data).digest("hex");
@@ -47,7 +80,13 @@ function signed(data, k) {
 const { name: id, version, workbench: w } = manifest;
 if (
   id !== "astra-git" ||
-  version !== JSON.parse(Buffer.from(api("contents/apps/plugin/package.json?ref=" + commit).content, "base64")).version ||
+  version !==
+    JSON.parse(
+      Buffer.from(
+        api("contents/apps/plugin/package.json?ref=" + commit).content,
+        "base64",
+      ),
+    ).version ||
   w.surface !== "project.git" ||
   (w.navigation !== undefined &&
     (w.navigation?.icon !== "git-branch" ||
@@ -74,14 +113,25 @@ if (existsSync(record)) {
   process.exit(0);
 }
 assert(Number(version.split(".")[2]) > highest, "禁止覆盖或倒退插件版本");
-const archive = execFileSync("gh", ["release", "download", tag, "-R", repo, "-p", hostName, "-O", "-"], { maxBuffer: 32 * 1024 * 1024 });
+const archive = execFileSync(
+  "gh",
+  ["release", "download", tag, "-R", repo, "-p", hostName, "-O", "-"],
+  { maxBuffer: 32 * 1024 * 1024 },
+);
 const sha256 = createHash("sha256").update(archive).digest("hex");
 assert.equal(hostAsset.digest, "sha256:" + sha256);
-const digest = execFileSync("python3", ["scripts/host-digest.py", commit, tag.slice(1)], { input: archive, encoding: "utf8" }).trim();
+const digest = execFileSync(
+  "python3",
+  ["scripts/host-digest.py", commit, tag.slice(1)],
+  { input: archive, encoding: "utf8" },
+).trim();
 const host = { tag, digest, sha256 };
 const publisher = createPrivateKey(process.env.ASTRA_RELEASE_KEY);
 const market = createPrivateKey(process.env.ASTRA_MARKET_KEY);
-assert.deepEqual({market: pub(market), publisher: pub(publisher)}, JSON.parse(read("catalog/workbench-v2-auto-keys.json")));
+assert.deepEqual(
+  { market: pub(market), publisher: pub(publisher) },
+  JSON.parse(read("catalog/workbench-v2-auto-keys.json")),
+);
 const artifact = JSON.stringify({ manifest, files });
 assert(Buffer.byteLength(artifact) <= 16 * 1024 * 1024);
 const filename = id + "-" + version + ".astraplugin";
@@ -111,7 +161,10 @@ const index = {
   release: signed({ ...release, entry: w.entry }, publisher),
 };
 write("plugins/" + id + "/versions/" + version + ".json", release, true);
-write("catalog/channels/preview.json", { [id]: version });
+write("catalog/channels/preview.json", {
+  ...JSON.parse(read("catalog/channels/preview.json")),
+  [id]: version,
+});
 write("catalog/workbench-v2-auto.json", signed(index, market));
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/" + filename, artifact);

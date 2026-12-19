@@ -2,5 +2,9 @@
   "astra-git": {
     "repository": "skylight-f/AstraGit",
     "surface": "project.git"
+  },
+  "astra-source": {
+    "repository": "skylight-f/Astra",
+    "surface": "project.source"
   }
 }

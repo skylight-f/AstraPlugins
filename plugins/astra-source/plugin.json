@@ -1,0 +1,12 @@
+{
+  "name": "astra-source",
+  "version": "0.1.0",
+  "sourceCommit": "acb5798dfefaeff60cd7147ec6773c6ce56aafbb",
+  "workbench": {
+    "surface": "project.source",
+    "apiVersion": 1,
+    "entry": "source.js",
+    "navigation": { "title": "源码", "icon": "code", "placement": "left" },
+    "capabilities": ["source.read", "source.write"]
+  }
+}
