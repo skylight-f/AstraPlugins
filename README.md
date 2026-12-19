@@ -1,6 +1,6 @@
 # Astra 官方插件市场
 
-Astra 客户端通过 Git 市场读取根目录 marketplace.json。当前清单为空，登记工具位不等于上架。工作台插件使用单独的发行目录，旧客户端不加载工作台包。
+Astra 客户端通过 Git 市场读取根目录 marketplace.json。旧版清单为空，桌面工作台单独走签名预览目录。工作台插件使用单独的发行目录，旧客户端不加载工作台包。
 
 ## 提审
 
@@ -15,8 +15,8 @@ Astra 客户端通过 Git 市场读取根目录 marketplace.json。当前清单�
 
 ## 桌面预览通道
 
-Astra Git 0.1.0 通过 catalog/preview.json 单独提供，旧版 marketplace.json 不展示工作台。宿主独立固定目录和发行公钥，下载 GitHub 预发布 astra-git-v0.1.0 的 astra-git-0.1.0.astraplugin 附件。安装包仅包含清单和三项静态资源，安装时不执行依赖脚本。
+Astra Git 0.1.1 通过 catalog/preview.json 单独提供，旧版 marketplace.json 不展示工作台。宿主独立固定目录和发行公钥，下载 GitHub 预发布 astra-git-v0.1.1 的 astra-git-0.1.1.astraplugin 附件。安装包仅包含清单和三项静态资源，安装时不执行依赖脚本。
 
 使用干净、已同步的 AstraGit main 工作树，在市场根目录执行 `node scripts/package-preview.mjs ../AstraGit`。发布环境分别注入 Ed25519 PEM 变量 ASTRA_RELEASE_KEY、ASTRA_MARKET_KEY。首次预览通过 --bootstrap-preview 一次性生成两把内存密钥，不保留私钥，后续需先将受保护的新公钥随宿主下发。不要将私钥写入仓库。
 
-运行 `python3 scripts/validate.py` 和 `node scripts/verify-preview.mjs dist/astra-git-0.1.0.astraplugin`。上传并回读校验对应预发布附件，再推送目录。此流程只发布预览，不修改稳定通道。目录有效期 90 天，到期不接受新安装，已验签版本可离线运行。
+运行 `python3 scripts/validate.py` 和 `node scripts/verify-preview.mjs dist/astra-git-0.1.1.astraplugin`。上传并回读校验对应预发布附件，再推送目录。此流程只发布预览，不修改稳定通道。目录有效期 90 天，到期不接受新安装，已验签版本可离线运行。

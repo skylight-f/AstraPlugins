@@ -56,10 +56,16 @@ if (
   w.surface !== "project.git" ||
   w.entry !== "dist/index.html" ||
   w.apiVersion !== 1 ||
-  String(w.capabilities) !== "git.read"
+  JSON.stringify(w.capabilities) !== '["git.read"]'
 )
   throw Error("不兼容的工作台");
-execFileSync("pnpm", ["build:plugin"], { cwd: source, stdio: "inherit" });
+// 构建子进程不继承发布密钥与令牌。
+const env = Object.fromEntries(
+  ["HOME", "PATH", "LANG", "TMPDIR", "PNPM_HOME"].flatMap((name) =>
+    process.env[name] ? [[name, process.env[name]]] : [],
+  ),
+);
+execFileSync("pnpm", ["build:plugin"], { cwd: source, stdio: "inherit", env });
 const files = Object.fromEntries(
   ["index.html", "plugin.js", "plugin.css"].map((name) => [
     name,
