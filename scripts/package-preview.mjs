@@ -1,28 +1,32 @@
-// 仅生成预览通道的发行材料。私钥来自发布环境，首次引导仅在内存中签名一次。
-import {
-  createHash,
-  createPrivateKey,
-  createPublicKey,
-  generateKeyPairSync,
-  sign,
-} from "node:crypto";
+// 只读取公开发行资产，不在持有签名密钥的进程里执行上游代码。
+import { createHash, createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import assert from "node:assert/strict";
 
-const source = resolve(process.argv[2]);
-const git = (...args) =>
-  execFileSync("git", ["-C", source, ...args], { encoding: "utf8" }).trim();
-if (
-  git("status", "--porcelain") ||
-  !/github\.com[:/]skylight-f\/AstraGit\.git$/.test(
-    git("remote", "get-url", "origin"),
-  )
-)
-  throw Error("请使用干净的 AstraGit 工作树");
-const commit = git("rev-parse", "HEAD");
-if (commit !== git("rev-parse", "origin/main"))
-  throw Error("需要已发布的 main 提交");
+const repo = "skylight-f/AstraGit";
+const api = (path) => JSON.parse(execFileSync("gh", ["api", "repos/" + repo + "/" + path], { encoding: "utf8" }));
+const upstream = api("releases/latest");
+const tag = upstream.tag_name;
+assert.match(tag, /^v0\.1\.\d+$/);
+assert(!upstream.draft && !upstream.prerelease);
+const commit = api("commits/" + tag).sha;
+assert.match(commit, /^[a-f0-9]{40}$/);
+const asset = upstream.assets.find(item => item.name === "workbench-plugin.json");
+if (!asset && tag === "v0.1.56") process.exit(0);
+assert(asset && asset.size > 0 && asset.size <= 17 * 1024 * 1024);
+const hostName = "workbench-host-" + tag.slice(1) + "-host.1.tgz";
+const hostAsset = upstream.assets.find(item => item.name === hostName);
+assert.match(hostAsset.digest, /^sha256:[a-f0-9]{64}$/);
+const raw = execFileSync("gh", ["release", "download", tag, "-R", repo, "-p", asset.name, "-O", "-"], { maxBuffer: 18 * 1024 * 1024 });
+assert.equal(asset.digest, "sha256:" + createHash("sha256").update(raw).digest("hex"));
+const { sourceCommit, manifest, files, hostDigest } = JSON.parse(raw);
+assert.equal(sourceCommit, commit);
+assert.match(hostDigest, /^[a-f0-9]{64}$/);
+assert.deepEqual(Object.keys(files).sort(), ["index.html", "plugin.css", "plugin.js"]);
+assert(Object.values(files).every(value => typeof value === "string" && value.length));
+const host = { tag, digest: hostDigest, sha256: hostAsset.digest.slice(7) };
 const read = (path) => readFileSync(path, "utf8");
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 function write(file, value, immutable = false) {
@@ -31,13 +35,6 @@ function write(file, value, immutable = false) {
     flag: immutable ? "wx" : "w",
   });
 }
-function key(name) {
-  if (process.env[name]) return createPrivateKey(process.env[name]);
-  if (!process.argv.includes("--bootstrap-preview")) throw Error(name);
-  return generateKeyPairSync("ed25519").privateKey;
-}
-const publisher = key("ASTRA_RELEASE_KEY");
-const market = key("ASTRA_MARKET_KEY");
 const pub = (k) =>
   createPublicKey(k).export({ type: "spki", format: "der" }).toString("base64");
 function signed(data, k) {
@@ -47,8 +44,6 @@ function signed(data, k) {
     signature: sign(null, Buffer.from(payload), k).toString("base64"),
   };
 }
-const root = source + "/apps/plugin/";
-const manifest = JSON.parse(read(root + ".codex-plugin/plugin.json"));
 const { name: id, version, workbench: w } = manifest;
 if (
   id !== "astra-git" ||
@@ -71,22 +66,19 @@ const patches = readdirSync("plugins/astra-git/versions").flatMap((name) => {
   const match = /^0\.1\.(\d+)\.json$/.exec(name);
   return match ? [Number(match[1])] : [];
 });
-const next = "0.1." + (Math.max(...patches) + 1);
-if (version !== next) throw Error("Astra Git 下一预览版本应为 " + next);
-// 构建子进程不继承发布密钥与令牌。
-const env = Object.fromEntries(
-  ["HOME", "PATH", "LANG", "TMPDIR", "PNPM_HOME"].flatMap((name) =>
-    process.env[name] ? [[name, process.env[name]]] : [],
-  ),
-);
-execFileSync("pnpm", ["build:plugin"], { cwd: source, stdio: "inherit", env });
-const files = Object.fromEntries(
-  ["index.html", "plugin.js", "plugin.css"].map((name) => [
-    name,
-    read(root + "dist/" + name),
-  ]),
-);
+const highest = Math.max(...patches);
+assert.match(version, /^0\.1\.\d+$/);
+const record = "plugins/astra-git/versions/" + version + ".json";
+if (existsSync(record)) {
+  assert.equal(JSON.parse(read(record)).sourceCommit, commit);
+  process.exit(0);
+}
+assert(Number(version.split(".")[2]) > highest, "禁止覆盖或倒退插件版本");
+const publisher = createPrivateKey(process.env.ASTRA_RELEASE_KEY);
+const market = createPrivateKey(process.env.ASTRA_MARKET_KEY);
+assert.deepEqual({market: pub(market), publisher: pub(publisher)}, JSON.parse(read("catalog/workbench-v2-auto-keys.json")));
 const artifact = JSON.stringify({ manifest, files });
+assert(Buffer.byteLength(artifact) <= 16 * 1024 * 1024);
 const filename = id + "-" + version + ".astraplugin";
 const release = {
   id,
@@ -110,14 +102,11 @@ const index = {
   sequence,
   expires: sequence + 90 * 86400000,
   revoked: JSON.parse(read("catalog/revoked.json")),
+  host,
   release: signed({ ...release, entry: w.entry }, publisher),
 };
 write("plugins/" + id + "/versions/" + version + ".json", release, true);
 write("catalog/channels/preview.json", { [id]: version });
-write("catalog/workbench-v2-host.json", signed(index, market));
-write("catalog/workbench-v2-host-keys.json", {
-  market: pub(market),
-  publisher: pub(publisher),
-});
+write("catalog/workbench-v2-auto.json", signed(index, market));
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/" + filename, artifact);

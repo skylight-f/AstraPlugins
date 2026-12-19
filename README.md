@@ -19,14 +19,12 @@ Astra Git 0.1.4 通过 catalog/workbench-v2-host.json 提供，catalog/workbench
 
 预览阶段只递增第三段版本号，两个插件清单必须一致。历史 0.2.0 保留供追溯，0.1.4 接续 0.1.3，更新顺序以签名目录序号为准。
 
-使用干净、已同步的 AstraGit main 工作树，在市场根目录执行 `node scripts/package-preview.mjs ../AstraGit`。发布环境分别注入 Ed25519 PEM 变量 ASTRA_RELEASE_KEY、ASTRA_MARKET_KEY。首次预览通过 --bootstrap-preview 一次性生成两把内存密钥，不保留私钥，后续需先将受保护的新公钥随宿主下发。不要将私钥写入仓库。
-
-运行 `python3 scripts/validate.py` 和 `node scripts/verify-preview.mjs dist/astra-git-0.1.4.astraplugin`。上传并回读校验对应预发布附件，再推送目录。此流程只发布预览，不修改稳定通道。目录有效期 90 天，到期不接受新安装，已验签版本可离线运行。
+推送 AstraGit main 后等待独立版正式发行。市场每 15 分钟尝试读取最新公开发行，也可手动运行「同步 AstraGit 正式发行」。流水线只读取发行资产，不执行上游代码。核对标签提交和 GitHub 附件摘要后，使用本仓库 Actions Secrets 中的 ASTRA_RELEASE_KEY 与 ASTRA_MARKET_KEY 分别签名。公钥由宿主独立固定。校验目录、发布预览附件并回读比对成功后才更新 catalog/workbench-v2-auto.json。相同提交重复运行跳过，未完成的同版本只复用字节完全相同的附件。历史工作台目录保留给旧版宿主。只更新预览通道，用户在插件市场确认更新。目录有效期 90 天，到期不接受新安装，已验签版本可离线运行。
 
 
 ## 工作台宿主服务
 
-使用固定发行提交的 AstraGit 工作树，运行 `python3 scripts/package-host.py ../AstraGit`。将 dist/workbench-host-*.tgz 作为宿主构建依赖发布，在 Astra 的 desktop 包和锁文件中固定下载地址与完整性。Git Flow 资源由宿主打包到 resources/git-flow-avh。插件本身不加载 Node 代码。API v2 工作台在宿主授权范围内共享独立版的 Git 服务、补丁和归档助手。宿主管理模型配置、凭据与用量。禁用或卸载插件时，宿主撤销其入口。
+旧版宿主使用固定发行提交的 AstraGit 工作树，运行 `python3 scripts/package-host.py ../AstraGit`。将 dist/workbench-host-*.tgz 作为宿主构建依赖发布，在 Astra 的 desktop 包和锁文件中固定下载地址与完整性。Git Flow 资源由宿主打包到 resources/git-flow-avh。插件本身不加载 Node 代码。API v2 工作台在宿主授权范围内共享独立版的 Git 服务、补丁和归档助手。宿主管理模型配置、凭据与用量。禁用或卸载插件时，宿主撤销其入口。
 
 ### 工作区入口
 

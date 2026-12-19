@@ -1,9 +1,10 @@
 import { createHash, verify } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const keys = read("catalog/workbench-v2-host-keys.json");
+const base = existsSync("catalog/workbench-v2-auto.json") ? "catalog/workbench-v2-auto" : "catalog/workbench-v2-host";
+const keys = read(base + "-keys.json");
 function unpack({ payload, signature }, key) {
   assert(
     verify(
@@ -15,7 +16,7 @@ function unpack({ payload, signature }, key) {
   );
   return JSON.parse(Buffer.from(payload, "base64"));
 }
-const index = unpack(read("catalog/workbench-v2-host.json"), keys.market);
+const index = unpack(read(base + ".json"), keys.market);
 assert.equal(index.channel, "preview");
 assert(index.expires > Date.now());
 assert.deepEqual(index.revoked, read("catalog/revoked.json"));
