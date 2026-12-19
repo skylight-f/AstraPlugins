@@ -15,15 +15,15 @@ Astra 客户端通过 Git 市场读取根目录 marketplace.json。旧版清单�
 
 ## 桌面预览通道
 
-Astra Git 0.1.3 通过 catalog/workbench-v2-links.json 单独提供，catalog/workbench-v2.json 保留 0.1.2 供旧宿主安装，旧的 catalog/preview.json 保留只读版，旧版 marketplace.json 不展示工作台。宿主独立固定目录和发行公钥，下载 GitHub 预发布 astra-git-v0.1.3 的 astra-git-0.1.3.astraplugin 附件。安装包仅包含清单和三项静态资源，安装时不执行依赖脚本。
+Astra Git 0.1.4 通过 catalog/workbench-v2-host.json 提供，catalog/workbench-v2-links.json 保留 0.1.3 供旧宿主安装，catalog/workbench-v2.json 保留 0.1.2 供旧宿主安装，旧的 catalog/preview.json 保留只读版，旧版 marketplace.json 不展示工作台。宿主独立固定目录和发行公钥，下载 GitHub 预发布 astra-git-v0.1.4 的 astra-git-0.1.4.astraplugin 附件。安装包仅包含清单和三项静态资源，安装时不执行依赖脚本。
 
-预览阶段只递增第三段版本号，两个插件清单必须一致。历史 0.2.0 保留供追溯，0.1.3 接续 0.1.2，更新顺序以签名目录序号为准。
+预览阶段只递增第三段版本号，两个插件清单必须一致。历史 0.2.0 保留供追溯，0.1.4 接续 0.1.3，更新顺序以签名目录序号为准。
 
 使用干净、已同步的 AstraGit main 工作树，在市场根目录执行 `node scripts/package-preview.mjs ../AstraGit`。发布环境分别注入 Ed25519 PEM 变量 ASTRA_RELEASE_KEY、ASTRA_MARKET_KEY。首次预览通过 --bootstrap-preview 一次性生成两把内存密钥，不保留私钥，后续需先将受保护的新公钥随宿主下发。不要将私钥写入仓库。
 
-运行 `python3 scripts/validate.py` 和 `node scripts/verify-preview.mjs dist/astra-git-0.1.3.astraplugin`。上传并回读校验对应预发布附件，再推送目录。此流程只发布预览，不修改稳定通道。目录有效期 90 天，到期不接受新安装，已验签版本可离线运行。
+运行 `python3 scripts/validate.py` 和 `node scripts/verify-preview.mjs dist/astra-git-0.1.4.astraplugin`。上传并回读校验对应预发布附件，再推送目录。此流程只发布预览，不修改稳定通道。目录有效期 90 天，到期不接受新安装，已验签版本可离线运行。
 
 
 ## 工作台宿主服务
 
-使用固定发行提交的 AstraGit 工作树，运行 `python3 scripts/package-host.py ../AstraGit`。将 dist/workbench-host-*.tgz 作为宿主构建依赖发布，在 Astra 的 desktop 包和锁文件中固定下载地址与完整性。Git Flow 资源由宿主打包到 resources/git-flow-avh。插件本身不加载 Node 代码。API v2 工作台在宿主授权范围内共享独立版的 Git 服务、补丁和归档助手。模型凭据由宿主加密，项目之间分别保存。
+使用固定发行提交的 AstraGit 工作树，运行 `python3 scripts/package-host.py ../AstraGit`。将 dist/workbench-host-*.tgz 作为宿主构建依赖发布，在 Astra 的 desktop 包和锁文件中固定下载地址与完整性。Git Flow 资源由宿主打包到 resources/git-flow-avh。插件本身不加载 Node 代码。API v2 工作台在宿主授权范围内共享独立版的 Git 服务、补丁和归档助手。宿主管理模型配置、凭据与用量。插件在签名清单 workbench.navigation 中声明 title 和 icon，宿主根据已授权的 surface 注册左侧入口，禁用或卸载后撤销。

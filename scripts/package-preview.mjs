@@ -54,6 +54,7 @@ if (
   id !== "astra-git" ||
   version !== JSON.parse(read(root + "package.json")).version ||
   w.surface !== "project.git" ||
+  w.navigation?.icon !== "git-branch" || w.navigation.title !== "Git" ||
   w.entry !== "dist/index.html" ||
   w.apiVersion !== 2 ||
   JSON.stringify(w.capabilities) !==
@@ -89,7 +90,7 @@ const release = {
   surface: w.surface,
   sourceCommit: commit,
   apiVersion: 2,
-  hostRange: ">=0.1.110 <0.2.0",
+  hostRange: ">=0.1.111 <0.2.0",
   capabilities: w.capabilities,
   artifact: {
     path: "/v1/plugins/" + id + "/" + version + "/" + filename,
@@ -108,8 +109,8 @@ const index = {
 };
 write("plugins/" + id + "/versions/" + version + ".json", release, true);
 write("catalog/channels/preview.json", { [id]: version });
-write("catalog/workbench-v2-links.json", signed(index, market));
-write("catalog/workbench-v2-links-keys.json", {
+write("catalog/workbench-v2-host.json", signed(index, market));
+write("catalog/workbench-v2-host-keys.json", {
   market: pub(market),
   publisher: pub(publisher),
 });
