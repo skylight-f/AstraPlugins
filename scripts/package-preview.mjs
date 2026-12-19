@@ -55,8 +55,9 @@ if (
   !/^\d+\.\d+\.\d+$/.test(version) ||
   w.surface !== "project.git" ||
   w.entry !== "dist/index.html" ||
-  w.apiVersion !== 1 ||
-  JSON.stringify(w.capabilities) !== '["git.read"]'
+  w.apiVersion !== 2 ||
+  JSON.stringify(w.capabilities) !==
+    '["git.read","git.write","git.remote","git.message","git.review","git.tools","editor.open"]'
 )
   throw Error("不兼容的工作台");
 // 构建子进程不继承发布密钥与令牌。
@@ -80,8 +81,8 @@ const release = {
   repository: "skylight-f/AstraGit",
   surface: w.surface,
   sourceCommit: commit,
-  apiVersion: 1,
-  hostRange: ">=0.1.108 <0.2.0",
+  apiVersion: 2,
+  hostRange: ">=0.1.109 <0.2.0",
   capabilities: w.capabilities,
   artifact: {
     path: "/v1/plugins/" + id + "/" + version + "/" + filename,
@@ -100,8 +101,8 @@ const index = {
 };
 write("plugins/" + id + "/versions/" + version + ".json", release, true);
 write("catalog/channels/preview.json", { [id]: version });
-write("catalog/preview.json", signed(index, market));
-write("catalog/preview-keys.json", {
+write("catalog/workbench-v2.json", signed(index, market));
+write("catalog/workbench-v2-keys.json", {
   market: pub(market),
   publisher: pub(publisher),
 });

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const keys = read("catalog/preview-keys.json");
+const keys = read("catalog/workbench-v2-keys.json");
 function unpack({ payload, signature }, key) {
   assert(
     verify(
@@ -15,12 +15,22 @@ function unpack({ payload, signature }, key) {
   );
   return JSON.parse(Buffer.from(payload, "base64"));
 }
-const index = unpack(read("catalog/preview.json"), keys.market);
+const index = unpack(read("catalog/workbench-v2.json"), keys.market);
 assert.equal(index.channel, "preview");
 assert(index.expires > Date.now());
 assert.deepEqual(index.revoked, read("catalog/revoked.json"));
 const { entry, ...release } = unpack(index.release, keys.publisher);
 assert.equal(entry, "dist/index.html");
+assert.equal(release.apiVersion, 2);
+assert.deepEqual(release.capabilities, [
+  "git.read",
+  "git.write",
+  "git.remote",
+  "git.message",
+  "git.review",
+  "git.tools",
+  "editor.open",
+]);
 assert.deepEqual(read("catalog/channels/preview.json"), {
   [release.id]: release.version,
 });

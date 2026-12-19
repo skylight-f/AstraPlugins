@@ -212,7 +212,7 @@
             "pattern": "^[a-f0-9]{40}$"
           },
           "apiVersion": {
-            "const": 1
+            "enum": [1, 2]
           },
           "hostRange": {
             "type": "string",
