@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "marketplace": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "const": "astra-official"
+        },
+        "interface": {
+          "type": "object",
+          "properties": {
+            "displayName": {
+              "const": "Astra 官方插件市场"
+            }
+          },
+          "required": [
+            "displayName"
+          ],
+          "additionalProperties": false
+        },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "category": {
+                "type": "string",
+                "minLength": 1
+              },
+              "policy": {
+                "type": "object",
+                "properties": {
+                  "installation": {
+                    "enum": [
+                      "AVAILABLE",
+                      "NOT_AVAILABLE"
+                    ]
+                  },
+                  "authentication": {
+                    "const": "ON_INSTALL"
+                  }
+                },
+                "required": [
+                  "installation",
+                  "authentication"
+                ],
+                "additionalProperties": false
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "const": "git-subdir"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://github\\.com/skylight-f/[a-zA-Z0-9_-]+\\.git$"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{40}$"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*$"
+                  }
+                },
+                "required": [
+                  "source",
+                  "url",
+                  "ref",
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "interface": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "displayName"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "category",
+              "policy",
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "name",
+        "interface",
+        "plugins"
+      ],
+      "additionalProperties": false
+    },
+    "official": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^astra-[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "pattern": "^skylight-f/[A-Za-z0-9_-]+$"
+          },
+          "surface": {
+            "type": "string",
+            "pattern": "^project\\.[a-z]+$"
+          }
+        },
+        "required": [
+          "repository",
+          "surface"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "revoked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^astra-[a-z0-9-]+$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "sha256",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true
+    },
+    "stable": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^astra-[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+      }
+    },
+    "preview": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^astra-[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+      }
+    },
+    "releases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^astra-[a-z0-9-]+$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "^skylight-f/[A-Za-z0-9_-]+$"
+          },
+          "surface": {
+            "type": "string",
+            "pattern": "^project\\.[a-z]+$"
+          },
+          "sourceCommit": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{40}$"
+          },
+          "apiVersion": {
+            "const": 1
+          },
+          "hostRange": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z]+\\.[a-z]+$"
+            },
+            "uniqueItems": true
+          },
+          "artifact": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^/v1/plugins/[a-z0-9-]+/[0-9.]+/[a-z0-9.-]+\\.astraplugin$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 268435456
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "contentSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "path",
+              "bytes",
+              "sha256",
+              "contentSha256"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "repository",
+          "surface",
+          "sourceCommit",
+          "apiVersion",
+          "hostRange",
+          "capabilities",
+          "artifact"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "marketplace",
+    "official",
+    "revoked",
+    "stable",
+    "preview",
+    "releases"
+  ],
+  "additionalProperties": false
+}
