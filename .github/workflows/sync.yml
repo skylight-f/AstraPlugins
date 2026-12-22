@@ -41,7 +41,7 @@ jobs:
           file=$(echo dist/*.astraplugin)
           node scripts/verify-preview.mjs "$file"
           id="${{ inputs.source && 'astra-source' || 'astra-git' }}"
-          index="${{ inputs.source && 'source-v1' || 'workbench-v2-auto' }}"
+          index="${{ inputs.source && 'source-v1' || 'workbench-runtime-v1' }}"
           version=$(node -p "require('./catalog/channels/preview.json')['$id']")
           tag="$id-v$version"
           if ! gh release view "$tag" >/dev/null 2>&1; then

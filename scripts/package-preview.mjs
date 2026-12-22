@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { dirname } from "node:path";
 import assert from "node:assert/strict";
+import { verifyRuntime } from "./verify-runtime.mjs";
 
 const repo = "skylight-f/AstraGit";
 const api = (path) =>
@@ -34,9 +35,6 @@ const asset = upstream.assets.find(
 );
 if (!asset && tag === "v0.1.56") process.exit(0);
 assert(asset && asset.size > 0 && asset.size <= 17 * 1024 * 1024);
-const hostName = "workbench-host-" + tag.slice(1) + "-host.1.tgz";
-const hostAsset = upstream.assets.find((item) => item.name === hostName);
-assert.match(hostAsset.digest, /^sha256:[a-f0-9]{64}$/);
 const raw = execFileSync(
   "gh",
   ["release", "download", tag, "-R", repo, "-p", asset.name, "-O", "-"],
@@ -46,9 +44,11 @@ assert.equal(
   asset.digest,
   "sha256:" + createHash("sha256").update(raw).digest("hex"),
 );
-const { sourceCommit, manifest, files, hostDigest } = JSON.parse(raw);
+const { sourceCommit, manifest, files, runtime } = JSON.parse(raw);
 assert.equal(sourceCommit, commit);
-assert.match(hostDigest, /^[a-f0-9]{64}$/);
+// 切换期间保留旧目录，旧桌面版不会下载含可执行后端的插件。
+if (!runtime && upstream.assets.some(item => item.name.startsWith("workbench-host-"))) process.exit(0);
+verifyRuntime(runtime);
 assert.deepEqual(Object.keys(files).sort(), [
   "index.html",
   "plugin.css",
@@ -113,26 +113,13 @@ if (existsSync(record)) {
   process.exit(0);
 }
 assert(Number(version.split(".")[2]) > highest, "禁止覆盖或倒退插件版本");
-const archive = execFileSync(
-  "gh",
-  ["release", "download", tag, "-R", repo, "-p", hostName, "-O", "-"],
-  { maxBuffer: 32 * 1024 * 1024 },
-);
-const sha256 = createHash("sha256").update(archive).digest("hex");
-assert.equal(hostAsset.digest, "sha256:" + sha256);
-const digest = execFileSync(
-  "python3",
-  ["scripts/host-digest.py", commit, tag.slice(1)],
-  { input: archive, encoding: "utf8" },
-).trim();
-const host = { tag, digest, sha256 };
 const publisher = createPrivateKey(process.env.ASTRA_RELEASE_KEY);
 const market = createPrivateKey(process.env.ASTRA_MARKET_KEY);
 assert.deepEqual(
   { market: pub(market), publisher: pub(publisher) },
   JSON.parse(read("catalog/workbench-v2-auto-keys.json")),
 );
-const artifact = JSON.stringify({ manifest, files });
+const artifact = JSON.stringify({ manifest, files, runtime });
 assert(Buffer.byteLength(artifact) <= 16 * 1024 * 1024);
 const filename = id + "-" + version + ".astraplugin";
 const release = {
@@ -142,7 +129,7 @@ const release = {
   surface: w.surface,
   sourceCommit: commit,
   apiVersion: 2,
-  hostRange: ">=0.1.111 <0.2.0",
+  hostRange: "astra-git-runtime/1",
   capabilities: w.capabilities,
   artifact: {
     path: "/v1/plugins/" + id + "/" + version + "/" + filename,
@@ -157,7 +144,6 @@ const index = {
   sequence,
   expires: sequence + 90 * 86400000,
   revoked: JSON.parse(read("catalog/revoked.json")),
-  host,
   release: signed({ ...release, entry: w.entry }, publisher),
 };
 write("plugins/" + id + "/versions/" + version + ".json", release, true);
@@ -165,6 +151,6 @@ write("catalog/channels/preview.json", {
   ...JSON.parse(read("catalog/channels/preview.json")),
   [id]: version,
 });
-write("catalog/workbench-v2-auto.json", signed(index, market));
+write("catalog/workbench-runtime-v1.json", signed(index, market));
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/" + filename, artifact);
