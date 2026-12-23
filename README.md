@@ -38,3 +38,7 @@ Astra Git 0.1.4 通过 catalog/workbench-v2-host.json 提供，catalog/workbench
 ## 源码工作台
 
 Astra 源码使用独立的 astra-source 包和 catalog/source-v1.json，声明 project.source 左侧整页入口。工作台的 TSX 和样式取自 plugins/astra-source/plugin.json 固定的 Astra 提交。执行 `node scripts/package-source.mjs ../Astra` 复算本地包摘要，在宿主审核并固定对应摘要后，运行同步工作流并勾选源码发行。源码包复用宿主编辑器和项目文件接口，安装前需要用户确认。仅允许在宿主内运行已固定完整摘要、同时通过市场和发行验签的官方代码。发布 Git 时保留源码通道记录，反之亦然。
+
+## 网络管理实验通道
+
+见 [网络管理独立实验发行](NETWORK-EXPERIMENTAL.md)。该通道默认关闭，不改变既有正式市场或工作台 preview。
