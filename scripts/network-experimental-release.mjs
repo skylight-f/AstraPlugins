@@ -19,16 +19,19 @@ import assert from "node:assert/strict";
 
 // 本文件只属于可信市场仓库，签名阶段绝不加载下载的 Astra 源码或插件代码。
 const id = "astra-network",
-  version = "0.1.2",
+  version = "0.1.3",
+  previousVersion = "0.1.2",
+  sequence = 2,
   arch = "arm64",
   channel = "experimental",
   minHostVersion = "0.1.146";
 const names = {
   artifact: `${id}-${version}-darwin-${arch}.astraplugin`,
   source: `${id}-${version}-source.tar.gz`,
-  index: `${id}-experimental-darwin-${arch}.index.json`,
+  index: `${id}-${version}-experimental-darwin-${arch}.index.json`,
   provenance: `${id}-${version}-provenance.json`,
 };
+const catalogIndex = `${id}-experimental-darwin-${arch}.index.json`;
 const releaseUrl = `https://github.com/skylight-f/AstraPlugins/releases/download/${id}-v${version}/`;
 const official = {
   url: "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-darwin-arm64-v1.19.35.gz",
@@ -76,7 +79,7 @@ function readPlan() {
   exact(plan, ["enabled", "sourceCommit", "sequence", "expiresAt"]);
   assert.equal(plan.enabled, true, "实验版发布计划尚未获审核启用");
   assert.match(plan.sourceCommit, /^[a-f0-9]{40}$/u);
-  assert(Number.isSafeInteger(plan.sequence) && plan.sequence > 0);
+  assert.equal(plan.sequence, sequence, "本次发行只允许固定 sequence");
   const until = new Date(plan.expiresAt);
   assert(
     Number.isFinite(until.getTime()) &&
@@ -108,22 +111,32 @@ function signEnvelope(payload, key) {
   );
 }
 function checkPrevious(plan) {
-  const previousPath = join("catalog", names.index);
-  if (!existsSync(previousPath)) return;
+  // 独立验证已发布旧版目录，而非按新版附件名称或新版 schema 重新解释旧版。
+  // 此次升级必须以真实 0.1.2/sequence 1 为前任；目录缺失同样拒绝。
+  const previousPath = join("catalog", catalogIndex);
+  assert(existsSync(previousPath), "缺少已经发布的前任实验目录");
   const previous = unpack(JSON.parse(file(previousPath, 48 * 1024)));
   assert.equal(previous.id, id);
+  assert.equal(previous.version, previousVersion);
+  assert.equal(previous.apiVersion, 3);
   assert.equal(previous.channel, channel);
+  assert.equal(previous.minHostVersion, minHostVersion);
+  assert.equal(previous.platform, "darwin");
   assert.equal(previous.arch, arch);
-  assert(
-    Number.isSafeInteger(previous.sequence) &&
-      plan.sequence > previous.sequence,
-    "已提交实验目录，不允许重签覆盖或回退 sequence",
+  assert.equal(previous.sequence, sequence - 1);
+  assert.equal(plan.sequence, previous.sequence + 1);
+  exact(previous.artifact, ["url", "sha256", "bytes"]);
+  assert.equal(
+    previous.artifact.url,
+    `https://github.com/skylight-f/AstraPlugins/releases/download/${id}-v${previousVersion}/${id}-${previousVersion}-darwin-${arch}.astraplugin`,
   );
-  const p = String(previous.version).match(/^0\.1\.(\d+)$/u);
+  assert.match(previous.artifact.sha256, /^[a-f0-9]{64}$/u);
   assert(
-    p && Number(version.split(".")[2]) > Number(p[1]),
-    "已发布版本不可覆盖",
+    Number.isSafeInteger(previous.artifact.bytes) &&
+      previous.artifact.bytes > 0 &&
+      previous.artifact.bytes <= maxPlugin,
   );
+  assert.deepEqual(previous.core, official);
 }
 function validatePayload(payload, plan, plugin) {
   exact(payload, [

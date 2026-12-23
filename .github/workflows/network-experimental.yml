@@ -56,10 +56,10 @@ jobs:
           npm install --global pnpm@10.31.0 --ignore-scripts
           (cd astra-source && pnpm --filter @astra/astra-network-plugin... install --frozen-lockfile --ignore-scripts && pnpm --filter @astra/astra-network-plugin check:plugin && pnpm --filter @astra/astra-network-plugin package:release --arch arm64 --core "$tmp/core.gz" --out-dir "$tmp/unsigned" --sequence "$SEQUENCE" --expires-at "$EXPIRES_AT" --unsigned)
           # 完整且准确的对应提交源码与锁定构建配置；不把 Mihomo 压缩包或二进制作为 Astra 资产。
-          git -C astra-source archive --format=tar --prefix=Astra/ HEAD | gzip -n -9 > "$tmp/unsigned/astra-network-0.1.2-source.tar.gz"
+          git -C astra-source archive --format=tar --prefix=Astra/ HEAD | gzip -n -9 > "$tmp/unsigned/astra-network-0.1.3-source.tar.gz"
           node scripts/network-experimental-release.mjs verify-unsigned "$tmp/unsigned" "$tmp/core.gz"
           mkdir unsigned
-          cp "$tmp/unsigned/astra-network-0.1.2-darwin-arm64.astraplugin" "$tmp/unsigned/unsigned-network-release.json" "$tmp/unsigned/astra-network-0.1.2-source.tar.gz" unsigned/
+          cp "$tmp/unsigned/astra-network-0.1.3-darwin-arm64.astraplugin" "$tmp/unsigned/unsigned-network-release.json" "$tmp/unsigned/astra-network-0.1.3-source.tar.gz" unsigned/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: unsigned-network-experimental
@@ -101,7 +101,7 @@ jobs:
           set -euo pipefail
           test "$(git -C astra-source rev-parse HEAD)" = "$SOURCE"
           git -C astra-source archive --format=tar --prefix=Astra/ HEAD | gzip -n -9 > "$RUNNER_TEMP/expected-source.tar.gz"
-          cmp "$RUNNER_TEMP/expected-source.tar.gz" unsigned/astra-network-0.1.2-source.tar.gz
+          cmp "$RUNNER_TEMP/expected-source.tar.gz" unsigned/astra-network-0.1.3-source.tar.gz
           curl --fail --silent --show-error --location --max-redirs 3 --proto '=https' --proto-redir '=https' --max-filesize 33554432 --max-time 120 'https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-darwin-arm64-v1.19.35.gz' -o "$RUNNER_TEMP/network-core.gz"
           node scripts/network-experimental-release.mjs verify-unsigned unsigned "$RUNNER_TEMP/network-core.gz"
       - name: 零密钥核对实时保护与实际人工审批
@@ -149,10 +149,10 @@ jobs:
           node scripts/network-experimental-policy.mjs approved "$POLICY_STAMP"
           node scripts/network-experimental-release.mjs verify-signed signed
           test "$(jq -r .sourceCommit catalog/network-experimental-release.json)" = "$SOURCE"
-          tag=astra-network-v0.1.2
-          assets=(astra-network-0.1.2-darwin-arm64.astraplugin astra-network-0.1.2-source.tar.gz astra-network-0.1.2-provenance.json astra-network-experimental-darwin-arm64.index.json)
+          tag=astra-network-v0.1.3
+          assets=(astra-network-0.1.3-darwin-arm64.astraplugin astra-network-0.1.3-source.tar.gz astra-network-0.1.3-provenance.json astra-network-0.1.3-experimental-darwin-arm64.index.json)
           # 先分页精确读取所有发行（包括有权限可见的草稿）。按 tag 查询 404 不一定证明草稿不存在。
-          matches="$(gh api --paginate 'repos/skylight-f/AstraPlugins/releases?per_page=100' --jq '.[] | select(.tag_name == "astra-network-v0.1.2") | .id')"
+          matches="$(gh api --paginate 'repos/skylight-f/AstraPlugins/releases?per_page=100' --jq '.[] | select(.tag_name == "astra-network-v0.1.3") | .id')"
           if test -z "$matches"; then
             # 仅在完整列表无对象且按 tag 明确 404 时创建；任何其他结果视为并发变化或不可核验。
             if lookup="$(gh api --include "repos/skylight-f/AstraPlugins/releases/tags/$tag" 2>&1)"; then
@@ -162,7 +162,7 @@ jobs:
               echo '无法确定实验发行是否已存在；停止发布。' >&2
               exit 1
             fi
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --title "Astra 网络管理 0.1.2（Apple Silicon 实验版）" --notes "独立实验插件；对应 Astra 源码提交：${SOURCE}；附件含对应源码、签名索引及发布证明。Mihomo v1.19.35 GPL-3.0-only 不由 Astra 重发，宿主从上游直接下载双重摘要固定的官方压缩资产：https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35 。"
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --title "Astra 网络管理 0.1.3（Apple Silicon 实验版）" --notes "修复部分 Clash/Mihomo 订阅与 Base64 节点列表的导入，并区分连接、认证和格式错误。Apple Silicon macOS 上，Astra 0.1.146 或以上可在扩展管理中直接更新，旧订阅保留；仍只提供本机回环代理，不接管系统网络。对应 Astra 源码提交：${SOURCE}；附件含对应源码、签名索引及发布证明。Mihomo v1.19.35 GPL-3.0-only 不由 Astra 重发，宿主从上游直接下载双重摘要固定的官方压缩资产：https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35 。"
           elif ! [[ "$matches" =~ ^[1-9][0-9]*$ ]]; then
             echo '实验发行 tag 对应多个或未知身份；停止发布。' >&2
             exit 1
@@ -220,10 +220,10 @@ jobs:
           node scripts/network-experimental-policy.mjs approved "$POLICY_STAMP"
           # 全部附件先验证再更新独立实验目录指针，不改 stable/preview 工作台目录。
           node scripts/network-experimental-release.mjs verify-signed signed
-          cp signed/astra-network-experimental-darwin-arm64.index.json catalog/astra-network-experimental-darwin-arm64.index.json
+          cp signed/astra-network-0.1.3-experimental-darwin-arm64.index.json catalog/astra-network-experimental-darwin-arm64.index.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add catalog/astra-network-experimental-darwin-arm64.index.json
           git diff --cached --check
-          git commit -m "chore: 发布网络管理 0.1.2 Apple Silicon 实验目录"
+          git commit -m "chore: 发布网络管理 0.1.3 Apple Silicon 实验目录"
           git push origin HEAD:main
