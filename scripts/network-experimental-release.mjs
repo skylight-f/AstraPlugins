@@ -19,9 +19,9 @@ import assert from "node:assert/strict";
 
 // 本文件只属于可信市场仓库，签名阶段绝不加载下载的 Astra 源码或插件代码。
 const id = "astra-network",
-  version = "0.1.3",
-  previousVersion = "0.1.2",
-  sequence = 2,
+  version = "0.1.4",
+  previousVersion = "0.1.3",
+  sequence = 3,
   arch = "arm64",
   channel = "experimental",
   minHostVersion = "0.1.146";
@@ -112,7 +112,7 @@ function signEnvelope(payload, key) {
 }
 function checkPrevious(plan) {
   // 独立验证已发布旧版目录，而非按新版附件名称或新版 schema 重新解释旧版。
-  // 此次升级必须以真实 0.1.2/sequence 1 为前任；目录缺失同样拒绝。
+  // 此次升级必须以真实 0.1.3/sequence 2 为前任；目录缺失同样拒绝。
   const previousPath = join("catalog", catalogIndex);
   assert(existsSync(previousPath), "缺少已经发布的前任实验目录");
   const previous = unpack(JSON.parse(file(previousPath, 48 * 1024)));
