@@ -1,0 +1,24 @@
+{
+  "id": "astra-git",
+  "version": "0.1.14",
+  "repository": "skylight-f/AstraGit",
+  "surface": "project.git",
+  "sourceCommit": "5d6ceb878371d5c4aa6480ec036041e9e1926813",
+  "apiVersion": 2,
+  "hostRange": "astra-git-runtime/1",
+  "capabilities": [
+    "git.read",
+    "git.write",
+    "git.remote",
+    "git.message",
+    "git.review",
+    "git.tools",
+    "editor.open"
+  ],
+  "artifact": {
+    "path": "/v1/plugins/astra-git/0.1.14/astra-git-0.1.14.astraplugin",
+    "bytes": 9952830,
+    "sha256": "756065bd5abcbfb820f1ba551384e48d3d81e8346db47355b868544f3242c35f",
+    "contentSha256": "1dd3216d59ebbd317a66386df615b38f146e36d39c0b366c0ece1277d4a97122"
+  }
+}
