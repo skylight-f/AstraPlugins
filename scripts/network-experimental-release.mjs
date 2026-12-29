@@ -19,12 +19,12 @@ import assert from "node:assert/strict";
 
 // 本文件只属于可信市场仓库，签名阶段绝不加载下载的 Astra 源码或插件代码。
 const id = "astra-network",
-  version = "0.1.4",
-  previousVersion = "0.1.3",
-  sequence = 3,
+  version = "0.1.5",
+  previousVersion = "0.1.4",
+  sequence = 4,
   arch = "arm64",
   channel = "experimental",
-  minHostVersion = "0.1.146";
+  minHostVersion = "0.1.162";
 const names = {
   artifact: `${id}-${version}-darwin-${arch}.astraplugin`,
   source: `${id}-${version}-source.tar.gz`,
@@ -112,7 +112,7 @@ function signEnvelope(payload, key) {
 }
 function checkPrevious(plan) {
   // 独立验证已发布旧版目录，而非按新版附件名称或新版 schema 重新解释旧版。
-  // 此次升级必须以真实 0.1.3/sequence 2 为前任；目录缺失同样拒绝。
+  // 前一版 0.1.4 使用 API 3 和旧宿主下限，必须按原签名目录核验。
   const previousPath = join("catalog", catalogIndex);
   assert(existsSync(previousPath), "缺少已经发布的前任实验目录");
   const previous = unpack(JSON.parse(file(previousPath, 48 * 1024)));
@@ -120,7 +120,7 @@ function checkPrevious(plan) {
   assert.equal(previous.version, previousVersion);
   assert.equal(previous.apiVersion, 3);
   assert.equal(previous.channel, channel);
-  assert.equal(previous.minHostVersion, minHostVersion);
+  assert.equal(previous.minHostVersion, "0.1.146");
   assert.equal(previous.platform, "darwin");
   assert.equal(previous.arch, arch);
   assert.equal(previous.sequence, sequence - 1);
@@ -167,7 +167,7 @@ function validatePayload(payload, plan, plugin) {
     {
       id,
       version,
-      apiVersion: 3,
+      apiVersion: 4,
       channel,
       minHostVersion,
       platform: "darwin",
@@ -188,14 +188,14 @@ function validatePayload(payload, plan, plugin) {
   assert.deepEqual(bundle.manifest, {
     id,
     version,
-    apiVersion: 3,
+    apiVersion: 4,
     channel,
     minHostVersion,
     platform: "darwin",
     arch,
     entry: "index.html",
     worker: "worker.cjs",
-    capabilities: ["proxy.local"],
+    capabilities: ["proxy.local", "proxy.astra", "proxy.system"],
   });
   exact(bundle.files, ["index.html", "plugin.js", "plugin.css", "worker.cjs"]);
   assert(
